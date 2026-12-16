@@ -40,6 +40,12 @@ async def generate(req: AIRequest):
         content = f"Exam: {req.exam_name}. Difficulty: {req.difficulty}."
     else:
         content = extract_text_from_upload(req.file_content, req.file_type)
+        if not content.strip():
+            return {
+                "type": "error",
+                "code": "no_text",
+                "error": "No readable text could be extracted from the uploaded file."
+            }
 
     prompt = build_prompt(
         content,

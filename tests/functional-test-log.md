@@ -16,7 +16,10 @@
 | Date executed | 9 December 2026 |
 | Status values | Pass, Fail, Not run |
 
+
 ## 2. Functional tests (FT01-FT21)
+
+Run manually on the local Docker Compose stack at commit 13cd372, before the fixes recorded in section 4.
 
 | ID | Feature | Test case | Expected result | Actual result | Requirement | Status |
 |---|---|---|---|---|---|---|
@@ -57,9 +60,11 @@
 | CSV export | FT14 |
 | System Status | FT15-FT21 |
 
+**Scope note:** FT05 and FT09 check that content is displayed, not that it is accurate. Accuracy is reviewed in ai-output-review.md. FT03 and FT04 do not cover a PDF with no extractable text (see XT02).
+
 ## 3. Security checks (ST01-ST09)
 
-These checks were recorded in the earlier evaluation of authentication, access control, file validation and audit logging.
+Run manually on the local Docker Compose stack at commit 13cd372.
 
 | ID | Security control | Test case | Expected result | Actual result | Requirement | Status |
 |---|---|---|---|---|---|---|
@@ -74,21 +79,38 @@ These checks were recorded in the earlier evaluation of authentication, access c
 | ST09 | Audit logging | Complete an AI-generation action | Action appears in the audit log | Action recorded in the audit log | SEC8 | Pass |
 
 **Summary:** 9 of 9 passed.
-**Scope note:** ST08 covers the tested form path only. Upload checks cover the file extension and size, not file content.
 
-## 4. Additional checks not yet run (XT01-XT07)
+**Scope note:** ST08 covers the tested form path only. Upload checks cover the file extension and size, not file content. SEC4, SEC7 and SEC9 are covered by T26-T34, XT05 and FT20-FT21, not by ST checks.
 
-Code review suggests these behaviours may differ from the intended design. Each check needs to be run, then its result recorded. The "code review expects" column is a prediction, not a result.
+## 4. Additional checks (XT01-XT07)
 
-| ID | Check | Procedure | Code review expects | Requirement | Status |
+Code review suggested these behaviours might differ from the intended design, so each was run after the scripted tests. The "Code review expected" column records the prediction made before the run, not the result. Fixes made after XT01-XT03 are in commit [HASH].
+
+| ID | Check | Procedure | Code review expected | Requirement | Status |
 |---|---|---|---|---|---|
-| XT01 | HTML in mock-exam text | Store a question containing `<b>test</b>` and open the exam | Text is inserted as HTML, so markup renders (`mock_exam.js` builds the question with `innerHTML`) | SEC6 | Not run |
-| XT02 | Upload with no extractable text | Upload an image-only PDF and generate a summary | Generation continues from the examination name alone, with no warning (`main.py` returns empty text) | FR3, FR4 | Not run |
-| XT03 | Fallback content label | Stop FastAPI, then generate in upload mode | A fixed template is stored and shown with no label (`AIController.php`, `MockDataHelper.php`) | NFR8 | Not run |
-| XT04 | Delete a user or material with a completed exam | As administrator, delete a user who has a completed mock exam | Deletion may fail because result and answer rows reference the material | FR9 | Not run |
-| XT05 | Cross-user result access | Open another user's `results.php?id=` as a standard user | Access refused (`results.php` checks ownership or administrator role) | SEC4 | Not run |
-| XT06 | Keyboard-only use | Complete a mock exam using the keyboard only | Radio inputs and buttons are reachable | NFR9 | Not run |
-| XT07 | Response time | Time page loads and generation for each content type, five runs each | Not predicted | NFR1 | Not run |
+| XT01 | HTML in mock-exam text | Store a question containing `<b>BOLD</b>` and open the exam | Text is inserted as HTML, so markup renders (`mock_exam.js` builds the question with `innerHTML`) | SEC6 (closest match) | Failed, fixed, retest passed |
+| XT02 | Upload with no extractable text | Upload an image-only PDF and generate a summary | Generation continues from the examination name alone, with no warning (`main.py` returns empty text) | FR3, FR4, NFR6 | Failed, fixed, retest passed |
+| XT03 | Fallback content label | Stop FastAPI, then generate in upload mode | A fixed template is stored and shown with no label (`AIController.php`, `MockDataHelper.php`) | NFR8, NFR6 | Failed, fixed, retest passed |
+| XT04 | Delete a user with a completed exam | As administrator, delete a user who has a completed mock exam | Deletion may fail because result and answer rows reference the material | FR9 | Passed |
+| XT05 | Cross-user result access | Open another user's `results.php?id=` as a standard user | Access refused (`results.php` checks ownership or administrator role) | SEC4 | Passed |
+| XT06 | Keyboard-only use | Sign in, navigate, flip flashcards and complete a mock exam using the keyboard only | Radio inputs and buttons are reachable | NFR9 | Partial; flashcard gap not fixed |
+| XT07 | Response time | Time page loads (five runs) and generation (one run per content type) | No prediction | NFR1 | Measured; target met |
+
+**Results (all on 9 December 2026 unless stated)**
+
+- **XT01:** tags in question text were parsed as HTML. Fixed by escaping question and option text in `mock_exam.js`. Retest: text shown literally.
+- **XT02:** a one-page image-only PDF (pdfplumber extracted 0 characters) produced no error. The platform returned a generic AZ-900 summary unrelated to the file, with no notice, containing outdated terms (Azure Active Directory, Security Center, Blueprints). Fixed: the backend returns a no-text error and the dashboard shows "No readable text was found in this file." Retest: passed. Regression: a valid .txt upload still generates normally.
+- **XT03:** with the AI service stopped, upload mode stored a generic template unrelated to the uploaded file, with no notice. Fixed by marking fallback content and showing a notice on the results page. Retest: notice displayed. With the service running, normal generation shows no notice.
+- **XT04:** an administrator deleted a standard user who had a completed mock exam. The success message appeared and the user was removed. Database check: [state what was checked and the result].
+- **XT05:** a second standard user opening another user's material received "Unauthorized access or material not found."
+- **XT06:** sign-in and navigation worked with the keyboard only. Flashcards could not be focused or flipped by keyboard (click-only elements). A fix was attempted but did not work. Mock exam by keyboard: [state result].
+- **XT07:** measured on [date], local Docker stack. Login response (curl, 5 runs): mean 15 ms, max 26 ms. Dashboard (Chrome DevTools, cache disabled, 5 loads): mean 479 ms, max 660 ms. `results.php?id=62` (5 loads): mean 441 ms, max 560 ms. Generation, online mode, one run each: summary 11.55 s, 10 flashcards 4.35 s, 10 questions 5.91 s. The 2-second page-load target was met. Generation figures are single runs. Details in response-times.md.
+
+**Requirement status after these checks**
+
+- NFR1: met on local measurements only.
+- NFR9: partly met. Flashcards cannot be operated by keyboard.
+- SEC4: partly met. A standard-user submission is untested.
 
 ## 5. Known limits of this log
 

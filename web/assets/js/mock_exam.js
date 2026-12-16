@@ -6,6 +6,15 @@ let timerInterval = null;
 let answers = [];
 let isSubmitting = false;
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function startTimer() {
     timer = 90;
     const timerEl = document.getElementById("timer-value");
@@ -28,7 +37,7 @@ function startTimer() {
 function renderQuestion() {
     const q = examQuestions[currentQuestion];
     let html = `
-        <h4 class="question-text">${currentQuestion + 1}. ${q.question}</h4>
+        <h4 class="question-text">${currentQuestion + 1}. ${escapeHtml(q.question)}</h4>
         <form id="options-form" class="option-group">
     `;
 
@@ -36,7 +45,7 @@ function renderQuestion() {
         html += `
             <label class="option-item">
                 <input type="radio" name="option" value="${index}" onclick="selectOption(${index})">
-                <span class="option-label">${opt}</span>
+                <span class="option-label">${escapeHtml(opt)}</span>
             </label>
         `;
     });

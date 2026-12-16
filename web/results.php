@@ -30,6 +30,14 @@ require_once __DIR__ . '/views/layout/navbar.php';
     </div>
 
     <div class="card">
+	
+	<?php if (!empty($data['fallback'])): ?>
+        <div style="background: rgba(245,158,11,0.15); border: 1px solid #f59e0b; color: #fcd34d; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.9rem;">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            This is generic placeholder content. The AI service was unavailable, so it was not generated from your uploaded file. Please try again later.
+        </div>
+    <?php endif; ?>
+	
 
     <!-- ========================= SUMMARY ========================= -->
 <?php if ($material['content_type'] === 'summary'): ?>

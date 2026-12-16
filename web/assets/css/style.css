@@ -298,6 +298,13 @@ th {
   transform: rotateY(180deg);
 }
 
+
+.flashcard-wrapper:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 16px;
+}
+
 /* QUIZ OPTIONS (MOCK EXAM) */
 .quiz-option {
   padding: 1rem;

@@ -7,7 +7,9 @@ require_once __DIR__ . '/../models/Exam.php';
 
 class AIController
 {
-    public static function generate(
+    private static $lastErrorCode = null;
+	
+	public static function generate(
         $userId,
         $examId,
         $mode,
@@ -82,14 +84,29 @@ if ($mode === 'upload' && $fileName) {
 
         // 7. ALWAYS call AI backend for online mode
         $resultJson = self::callAIBackend($postData);
+        $usedFallback = false;
+		
+		if (!$resultJson && self::$lastErrorCode === 'no_text') {
+            return ['status' => false, 'error' => 'No readable text was found in this file. If it is a scanned PDF, upload a text-based PDF, DOCX or TXT file instead.'];
+        }
 
         // If backend fails, fallback ONLY for upload mode
         if (!$resultJson && $mode === 'upload') {
             $resultJson = MockDataHelper::get($exam['name'], $contentType, $difficulty);
+            $usedFallback = true;
         }
 
         if (!$resultJson) {
             return ['status' => false, 'error' => 'AI backend failed.'];
+        }
+
+        // Mark placeholder content so the results page can say so
+        if ($usedFallback) {
+            $fallbackData = json_decode($resultJson, true);
+            if (is_array($fallbackData)) {
+                $fallbackData['fallback'] = true;
+                $resultJson = json_encode($fallbackData);
+            }
         }
 
         // 8. Persist result
@@ -116,7 +133,8 @@ if ($mode === 'upload' && $fileName) {
      */
     private static function callAIBackend($data)
 {
-    $ch = curl_init(AI_BACKEND_URL);
+    self::$lastErrorCode = null;
+	$ch = curl_init(AI_BACKEND_URL);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
@@ -139,6 +157,9 @@ if ($mode === 'upload' && $fileName) {
 
     // Reject error payloads or empty/missing content arrays
     if (!$decoded || isset($decoded['type']) && $decoded['type'] === 'error') {
+        if (is_array($decoded) && ($decoded['code'] ?? '') === 'no_text') {
+            self::$lastErrorCode = 'no_text';
+        }
         error_log("AI backend returned error payload: " . $response);
         return null;
     }

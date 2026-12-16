@@ -17,11 +17,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     cards.forEach(card => {
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", "Flashcard. Press Enter or Space to flip.");
+
+        card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                (card.querySelector(".flashcard") || card).click();
+            }
+        });
+
         card.addEventListener("click", () => {
-            // NOTE: App-wide `app.js` also toggles the visual flip state.
-            // To avoid double-toggle (which cancels out) this handler
-            // ONLY logs the session on first click. The visual flip is
-            // handled centrally in `app.js`.
             if (!sessionLogged) {
                 sessionLogged = true;
                 logFlashcardSession(materialId);

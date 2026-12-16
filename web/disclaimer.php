@@ -26,6 +26,18 @@ require_once __DIR__ . '/views/layout/navbar.php';
             of any generated content. The platform is designed to assist with revision, not replace
             formal teaching or certified study materials.
         </p>
+		        <h3 style="margin: 1.5rem 0 0.75rem; color: var(--primary-hover);">Independence from Microsoft</h3>
+        <p style="color: var(--text-muted); line-height: 1.7;">
+            PrepAI is an independent academic project. It is not affiliated with, endorsed by or
+            sponsored by Microsoft. Microsoft and Azure are trademarks of Microsoft Corporation.
+            Generated questions are practice material and are not real examination questions.
+        </p>
+
+        <h3 style="margin: 1.5rem 0 0.75rem; color: var(--success);">Practice Scores</h3>
+        <p style="color: var(--text-muted); line-height: 1.7;">
+            The 70% pass mark in mock examinations is a practice threshold. It does not predict
+            the result of an official examination.
+        </p>
 
         <h3 style="margin: 1.5rem 0 0.75rem; color: var(--accent);">User Responsibility</h3>
         <p style="color: var(--text-muted); line-height: 1.7;">
